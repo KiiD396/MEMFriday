@@ -5,7 +5,7 @@ const poster=(()=>{
   const qrImage='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACUAAAAlAQAAAADt5R2uAAAA0ElEQVR42mP8z8DA8JOJgYGBgQGZZPggcNOhgvH78ylvJZn+VnkUMTAx/JvNwMDE8N+EgYHh+xWR+xWMH1QdXlsw/P/gWP+D8XuANeNXpv8f7vMyMP2avOY/A8NPNcVfFYxfn94/WsX0+4wHUwMT090nlgyMX9j8/xox/D8h9+8H4/djKgu/MbEzr7jNwPRPRcKTgeGjjz5zBeP/73zFjEwfpWJuMTB+f/xtGRPDl2Axph9MDFzdfxtYGP7vF2dg/P443pKN4YNgfNQPRhy+AADWBU6aiGdU1QAAAABJRU5ErkJggg==';
   const url=publicURL.startsWith('https://')?publicURL:'';
   const invite=end=>`我在《周五，别再改了！》拿了 ${end.score} 分，成了「${end.title}」。${end.quote} 换你来救场！${url?'\n'+url:''}`;
-  function share(end,open){
+  function share(end,open,track){
     open(`<p class="overline">邀请好友 · 海边音乐节</p><h2>换你来，能准点下班吗？</h2>
       ${url?`<a class="play-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}<span aria-hidden="true">↗</span></a>`:''}
       <p class="fine">复制文案，或点微信「···」转发。</p>
@@ -19,6 +19,7 @@ const poster=(()=>{
       try{
         await navigator.clipboard.writeText(field.value);
         note.textContent='已复制，粘贴到聊天窗口即可发送。';
+        track?.('share_copy');
       }catch{
         field.focus();field.select();field.setSelectionRange(0,field.value.length);
         note.textContent='复制受限，请长按文案手动复制。';
@@ -64,7 +65,7 @@ const poster=(()=>{
     text('同学原创 · 非官方趣味体验 · 得分不代表报考资格或录取结果',540,1561,30,'#5c5350');
     return sheet.toDataURL('image/png');
   }
-  async function show(end,open){
+  async function show(end,open,track){
     open(`<h2>你的周五纪念票</h2><p id="poster-tip" class="fine">正在本机绘制…</p>
       <img id="poster" alt="海边音乐节得分海报" hidden>
       <a class="btn" id="save-img" hidden download="周五别再改了-厦大MEM.png">保存图片</a>
@@ -85,6 +86,7 @@ const poster=(()=>{
       img.src=save.href=create(end,qr);
       img.hidden=save.hidden=false;
       tip.textContent=warning+'微信中长按图片保存，也可以截屏分享。';
+      track?.('poster_generate');
     }catch{
       tip.textContent='图片生成失败，请返回后截屏保存票根。';
     }

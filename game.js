@@ -17,6 +17,16 @@ const task=()=>chapter().tasks[state.focus];
 const score=()=>state.done.filter(ids=>ids.length===3).length*15+state.answers.filter(Boolean).length*8;
 const random=n=>Math.floor(Math.random()*n);
 
+function trackGameEvent(name,quickKind){
+  if(typeof window.clarity!=='function')return;
+  try{
+    window.clarity('event',name);
+    if(quickKind)window.clarity('set','quick_game',quickKind);
+  }catch(error){
+    console.warn('Clarity 事件发送失败：',name,error);
+  }
+}
+
 function newState(previous){
   const questions=topics.map((pool,i)=>{
     const last=previous?.questions.find(q=>q.category===i);
@@ -150,6 +160,7 @@ function about(){
     <a class="mem-link" href="https://zs.xmu.edu.cn/sss.htm" target="_blank" rel="noopener">厦门大学硕士研究生招生网 <span aria-hidden="true">↗</span></a>
     <p class="fine">音乐节是虚构案例，不是官方课程。报考、录取及培养以学校规定为准，分数不代表录取概率。</p>
     <button class="gold" data-do="close">回到游戏</button>`);
+  trackGameEvent('mem_intro');
 }
 $('menu').onclick=()=>{fx('tap');menu()};
 function enterPlay(){
@@ -162,6 +173,7 @@ function begin(fresh=false){
   const start=fresh||!state;
   if(start)state=newState(state);
   enterPlay();fx('arrive');refresh(start);
+  if(start)trackGameEvent('game_start');
 }
 $('start').onclick=()=>begin();
 const quickGames=chapters.flatMap(({tasks=[]},act)=>tasks.map(([,,,kind],focus)=>({act,focus,kind})));
@@ -192,6 +204,7 @@ function playQuick(i){
     state.page='puzzle';state.round=trials.initial();
   }
   enterPlay();refresh();
+  trackGameEvent('quick_play',kind);
 }
 function leaveQuick(){
   dialog.close();
@@ -260,6 +273,7 @@ function editSong(){
       if(song){
         try{localStorage.setItem(songKey,JSON.stringify(song))}
         catch{toast('无法保存到本机，请下载 WAV 留存。');return}
+        trackGameEvent('music_create');
       }
       leaveQuick();
       if(song)toast('音乐已保存！第五幕编曲时可「载入上首」。');
@@ -272,6 +286,7 @@ function editSong(){
     if(!song)return;
     try{
       localStorage.setItem(songKey,JSON.stringify(song));
+      trackGameEvent('music_create');
       if(storageOK)toast('已保存！庆功群和票根都用你的配乐。');
     }catch{toast('无法保存到本机，作品仅在当前页面生效。请下载 WAV 留存。')}
   },!!quick);
@@ -417,7 +432,9 @@ function next(){
     if(++state.line===ch[state.page].length){
       state.line=0;
       if(state.page==='exit'){
-        state.act++;state.page=state.act===4?'concert':'intro';spawn();refresh(true);return;
+        state.act++;state.page=state.act===4?'concert':'intro';spawn();refresh(true);
+        trackGameEvent(`act_${state.act}_complete`);
+        return;
       }else state.page=state.act===4?'chat':'roam';
     }
   }else if(state.page==='concert'){
@@ -619,6 +636,7 @@ function drawResult(){
 }
 let lastClick=-Infinity;
 host.addEventListener('click',e=>{
+  if(e.target.closest('a.mem-link'))trackGameEvent('mem_official');
   const el=e.target.closest('[data-do]');
   if(!el||el.disabled||!el.isConnected)return;
   const action=el.dataset.do,i=Number(el.dataset.i);
@@ -664,11 +682,13 @@ host.addEventListener('click',e=>{
       }
       break;
     case 'more':
-      if(state.question===4)state.page='result';
-      else state.question++;
+      if(state.question===4){
+        state.page='result';
+        trackGameEvent('game_finish');
+      }else state.question++;
       refresh();break;
-    case 'poster':poster.show(outcome(),openDialog);break;
-    case 'share':poster.share(outcome(),openDialog);break;
+    case 'poster':poster.show(outcome(),openDialog,trackGameEvent);break;
+    case 'share':poster.share(outcome(),openDialog,trackGameEvent);break;
     case 'about':about();break;
     case 'reset':
       openDialog(`<h2>换个打法？</h2><p>将覆盖本机这局进度，换一组群聊问题。想留念可以先保存海报。</p>
