@@ -78,6 +78,7 @@ const studio=(()=>{
   function mount(root,current,recent,exit,quick=false){
     const copy=s=>({bpm:s.bpm,tracks:s.tracks.map(t=>({voice:t.voice,notes:t.notes.slice()}))});
     let song=current?copy(current):preset();
+    const initialSong=JSON.stringify(song);
     let playing=false,offset=0,column=-1,press=null,downloadURL;
     const colors=['#ff906f','#ffd568','#58e4c3','#eea4ff','#83caff','#ff9bb8','#b0e975','#ffae66'];
     root.innerHTML=`<section class="desk" aria-label="八拍编曲台">
@@ -91,7 +92,7 @@ const studio=(()=>{
       <p class="desk-hint" role="status"></p>
       <div class="rack-tools"><button class="add-track">＋ 加轨</button>
         <button class="recall" ${recent?'':'hidden'}>载入上首</button><button class="export-song">下载 WAV</button></div>
-      <div class="rack-finish"><button class="back-song">${quick?'返回选关':'返回'}</button><button class="apply-song">${quick?'保存并回首页':'保存并用于票根'}</button></div>
+      <div class="rack-finish"><button class="back-song">${quick?'返回选关':'返回'}</button><button class="apply-song">${quick?.fromStory?'保存并继续冒险':quick?'保存并回首页':'保存并用于票根'}</button></div>
       <dialog class="rack-picker"></dialog>
     </section>`;
     const find=selector=>root.querySelector(selector);
@@ -245,7 +246,7 @@ const studio=(()=>{
     find('.back-song').onclick=()=>exit();
     apply.onclick=()=>exit(song);
     grid();
-    return {frame,pause,dispose(){pause();release()}};
+    return {frame,pause,dirty:()=>JSON.stringify(song)!==initialSong,dispose(){pause();release()}};
   }
   return {valid,render,rate,mount};
 })();

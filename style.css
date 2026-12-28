@@ -456,6 +456,7 @@ dialog[open]{animation:pop .2s ease}
 dialog h2{font-size:21px}
 dialog p{margin:10px 0}
 dialog .btn,dialog .gold,dialog .secondary{margin:12px 0 5px}
+dialog [data-do="pick"]{background:#9af0df;box-shadow:inset 0 3px #d8ffea,inset 0 -3px #58c7b8,0 4px var(--ink)}
 dialog a{color:#125e67;text-decoration:underline;font-weight:bold}
 dialog .play-link{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:6px 10px;margin-top:10px;border-radius:7px;background:#def5e9;overflow-wrap:anywhere}
 dialog textarea{display:block;padding:8px;font:inherit;font-size:15px;line-height:1.45;color:var(--ink);width:100%;border:1px solid #799395;border-radius:6px;resize:vertical}
@@ -496,9 +497,17 @@ dialog .mem-link{display:flex;align-items:center;justify-content:space-between;m
 @media(orientation:landscape) and (max-height:530px){
   #game{width:min(100%,400px);overflow:auto;min-width:280px}
   #cover,#play{min-height:590px}
-  #stage{position:fixed;left:50%;width:min(100%,400px);transform:translateX(-50%);z-index:5;padding-top:12px}
-  .quick-play #tools{z-index:6}
-  .quick-play #stage{padding-top:calc(var(--top) + 54px)}
+  #stage{position:fixed;left:50%;width:min(100%,400px);transform:translateX(-50%);z-index:5}
+  #tools{position:fixed;right:calc(50% - min(46vw,184px));z-index:6}
+  #dialog[open]:has(>[data-do="pick"]),.quick-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #dialog:has(>[data-do="pick"],.quick-list){width:min(94vw,660px);padding:12px}
+  #dialog:has(>[data-do="pick"])>:not(button){grid-column:1/-1;margin:0}
+  #dialog:has(>[data-do="pick"]) button,.quick-list .secondary{margin:0 0 4px;min-height:42px;padding:6px}
+  .quick-list{grid-template-columns:1fr auto}
+  .quick-list .fine{margin:0}
+  .quick-list .secondary{grid-area:1/2/3/3;padding:6px 12px}
+  .quick-grid{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(142px,1fr))}
+  .quick-grid button{font-size:14px}
   .logo h1{font-size:50px}
   .launch .gold{min-height:48px}
 }

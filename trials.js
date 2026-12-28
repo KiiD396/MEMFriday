@@ -245,6 +245,7 @@ const trials=(()=>{
       ${detail?`<p class="fine">${detail}</p>`:''}
       <p class="callout">${r.assisted?'白鹭接班！只记录你亲手完成的部分，剩下的由我搞定。':remark}</p>
       ${quick?`<button class="gold" data-do="retry">再玩一次</button>
+        ${quick.fromStory?'<button class="secondary" data-do="resume">继续冒险</button>':''}
         <button class="secondary" data-do="pick">换个小游戏</button>`:
         `<button class="gold" data-do="${win?'claim':'retry'}">${win?'下一步　›':'重试本关'}</button>
         <button class="secondary" data-do="${win?'retry':'rescue'}">${win?'再玩一次':'白鹭帮我过'}</button>`}
@@ -350,7 +351,7 @@ const trials=(()=>{
       resume.hidden=true;panel.inert=false;
       fx('arrive');startClock();
     };
-    return {frame:tick,pause(){
+    return {frame:tick,leaveWarning:()=>r.picks.length?'切换后本关要从第一通电话重新拨号。':'',pause(){
       tick();
       if(!running)return;
       running=false;panel.inert=true;resume.hidden=false;
@@ -506,7 +507,7 @@ const trials=(()=>{
       spin.start+=performance.now()-pausedAt;
       resume.hidden=true;fx('tap');
     };
-    return {frame,pause(){
+    return {frame,leaveWarning:()=>spin?'本次转动还未入账，切换后需要重转。已入账的费用会保留。':'',pause(){
       cancel();
       if(spin&&resume.hidden){pausedAt=performance.now();resume.hidden=false}
     }};
@@ -570,7 +571,7 @@ const trials=(()=>{
       if(before!==Math.ceil(limit-r.elapsed))update();
       play.paint(r.elapsed<protectedUntil);
     }
-    return {frame,pause(){if(running)ready(true)}};
+    return {frame,leaveWarning:()=>last?'切换后本次倒计时挑战要从头开始，已完成的任务不受影响。':'',pause(){if(running)ready(true)}};
   }
   function drive(area,c,r,crash,update,still){
     const centers=[64,160,256],hazards=['路锥','小轿车','坑洼'];
@@ -973,7 +974,7 @@ const trials=(()=>{
       rect(c,16,225,288,9,'#465f78');rect(c,16,225,288*Math.min(1,charge/1250),9,'#ffca42');
       label(c,flight?'起跳！':pressed===null?'按住这里或画面蓄力':'松手起跳　'+Math.min(100,Math.floor(charge/12.5))+'%',160,248,14,'#fff3d0');
     }
-    return {frame,pause(){cancel();last=0}};
+    return {frame,leaveWarning:()=>flight?'本次跳跃还未落稳，切换后需要重跳。已完成的跳跃会保留。':'',pause(){cancel();last=0}};
   }
   function match({area,r,status,save,finish}){
     function round(text){

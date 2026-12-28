@@ -134,12 +134,14 @@ function openDialog(body){
   pauseActivity();
   dialog.innerHTML=body;
   if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
 }
 function menu(){
   if(quick){
     openDialog(`<p class="overline">小游戏直达</p><h2>休息一下？</h2>
-      <p>换游戏或回首页会结束本次试玩${editor?'，请先保存想保留的音乐':''}。冒险进度不变。</p>
+      <p>切换或离开会结束本次试玩，冒险进度不变。${editor?.dirty()?'未保存的编曲会丢失，请先保存。':''}</p>
       <button class="gold" data-do="close">继续试玩</button>
+      ${quick.fromStory?'<button class="secondary" data-do="resume">继续冒险</button>':''}
       <button class="secondary" data-do="pick">换个小游戏</button>
       <button class="btn" data-do="home">返回首页</button>`);
     return;
@@ -148,6 +150,7 @@ function menu(){
     <p>点地面走路，点感叹号下方的物件或人物走近互动。卡住就看提示或请白鹭帮忙，不会扣分。</p>
     <p class="fine">${storageOK?'进度和合影存在本机；24 点、甘特图、跑酷和排队可续玩，倒计时关重新开始。':'本机无法保存进度，请保持页面打开。'}小游戏单独计分。前四幕每幕 15 分，结尾五题各 8 分。仅供娱乐。</p>
     <button class="gold" data-do="close">返回</button>
+    <button class="secondary" data-do="pick">直接玩小游戏</button>
     <button class="secondary" data-do="reset">重开一局</button>
     <button class="btn" data-do="about">了解厦大 MEM</button>`);
 }
@@ -179,23 +182,33 @@ $('start').onclick=()=>begin();
 const quickGames=chapters.flatMap(({tasks=[]},act)=>tasks.map(([,,,kind],focus)=>({act,focus,kind})));
 quickGames.push({act:4,focus:0,kind:'studio'});
 function pickGame(){
+  if(quick&&!quick.fromStory)leaveQuick();
+  const back=cover?'返回首页':quick?'返回试玩':'返回冒险';
+  const note=film?'试玩后从下一幕开始，不再播放这段过场。':'选一个马上玩，不影响冒险进度。';
   const labels={
     broke:'查预算转盘',rush:'开车上班',call:'找海豚拨号',cost:'凑 24 点',plan:'甘特图',risk:'风险连连看',
     admit:'背包冲刺',team:'蓄力跳跃',degree:'毕业合影',budget:'救预算转盘',parallel:'白鹭冲刺',backup:'水枪收信',
     studio:'音乐编曲台'
   };
   openDialog(`<div class="quick-list">
-    <h2>小游戏直达</h2><p class="fine">选一个马上玩，不影响冒险进度。</p>
+    <h2>小游戏直达</h2><p class="fine">${note}</p>
     <div class="quick-grid">${quickGames.map(({kind},i)=>`<button data-do="quick" data-i="${i}" class="${kind==='studio'?'remix':''}">
       <b aria-hidden="true">${kind==='studio'?'♫':String(i+1).padStart(2,'0')}</b>${labels[kind]}</button>`).join('')}</div>
-    <button class="secondary" data-do="close">返回首页</button></div>`);
+    <button class="secondary" data-do="close">${back}</button></div>`);
 }
 $('quick').onclick=pickGame;
+function chooseQuick(i){
+  const warning=editor?.dirty()?'切换后未保存的编曲会丢失。可以先返回编曲台保存。':!quick&&trial?.leaveWarning?.();
+  if(!warning)return playQuick(i);
+  openDialog(`<h2>要切换小游戏吗？</h2><p>${warning}</p>
+    <button class="gold" data-do="close">${editor?'返回编曲台':'留在当前关卡'}</button>
+    <button class="secondary" data-do="confirm-quick" data-i="${i}">确认切换</button>`);
+}
 function playQuick(i){
   dialog.close();
   const {act,focus,kind}=quickGames[i];
   host.classList.add('quick-play');
-  quick={story:state};
+  if(!quick)quick={story:state,fromStory:!cover,hero,scroll:$('stage').scrollTop};
   state=newState();
   state.act=act;state.focus=focus;
   if(kind==='studio'){
@@ -206,12 +219,22 @@ function playQuick(i){
   enterPlay();refresh();
   trackGameEvent('quick_play',kind);
 }
-function leaveQuick(){
+function leaveQuick(resume=false){
   dialog.close();
-  clearActivity();soundtrack.stop();
+  clearActivity();
   host.classList.remove('quick-play');
-  state=quick.story;quick=null;
+  const saved=quick;
+  state=saved.story;quick=null;
+  if(resume&&saved.fromStory){
+    hero=saved.hero;
+    drawPage();
+    $('stage').scrollTop=saved.scroll;
+    $('menu').focus({preventScroll:true});
+    return;
+  }
+  soundtrack.stop();
   cover=true;$('cover').hidden=false;$('play').hidden=true;$('menu').hidden=!state;
+  if(state)$('start').textContent=state.page==='result'?'查看我的票根':'继续冒险';
   $('stage').hidden=true;$('stage').replaceChildren();$('storyBox').replaceChildren();
   $('toast').hidden=true;
   $('quick').focus({preventScroll:true});
@@ -270,14 +293,12 @@ function editSong(){
   }
   editor=studio.mount($('storyBox'),state.song,recent,song=>{
     if(quick){
-      if(song){
-        try{localStorage.setItem(songKey,JSON.stringify(song))}
-        catch{toast('无法保存到本机，请下载 WAV 留存。');return}
-        trackGameEvent('music_create');
-      }
-      leaveQuick();
-      if(song)toast('音乐已保存！第五幕编曲时可「载入上首」。');
-      else pickGame();
+      if(!song)return pickGame();
+      try{localStorage.setItem(songKey,JSON.stringify(song))}
+      catch{toast('无法保存到本机，请下载 WAV 留存。');return}
+      trackGameEvent('music_create');
+      leaveQuick(quick.fromStory);
+      toast('音乐已保存！第五幕编曲时可「载入上首」。');
       return;
     }
     if(song)state.song=song;
@@ -289,7 +310,7 @@ function editSong(){
       trackGameEvent('music_create');
       if(storageOK)toast('已保存！庆功群和票根都用你的配乐。');
     }catch{toast('无法保存到本机，作品仅在当前页面生效。请下载 WAV 留存。')}
-  },!!quick);
+  },quick);
 }
 function clearActivity(){
   if(film){
@@ -305,6 +326,9 @@ function clearActivity(){
 }
 function refresh(travel=false){
   clearActivity();save();
+  drawPage(travel);
+}
+function drawPage(travel=false){
   const {act,page,done,focus,line}=state;
   if(page!=='reward'&&storageOK)$('toast').hidden=true;
   $('spots').replaceChildren();
@@ -330,7 +354,7 @@ function refresh(travel=false){
     return;
   }
   if(page==='puzzle')return drawPuzzle();
-  if(page==='roundEnd')return trials.report(task()[3],state.round,$('stage'),!!quick);
+  if(page==='roundEnd')return trials.report(task()[3],state.round,$('stage'),quick);
   if(page==='chat')return drawChat();
   if(page==='result')return drawResult();
   if(page==='concert'){
@@ -641,8 +665,10 @@ host.addEventListener('click',e=>{
   if(!el||el.disabled||!el.isConnected)return;
   const action=el.dataset.do,i=Number(el.dataset.i);
   if(action==='skip'){arrive();return}
-  if(action==='quick'){playQuick(i);return}
-  if(action==='pick'){leaveQuick();pickGame();return}
+  if(action==='quick'){chooseQuick(i);return}
+  if(action==='confirm-quick'){playQuick(i);return}
+  if(action==='pick'){pickGame();return}
+  if(action==='resume'){leaveQuick(true);return}
   if(action==='home'){leaveQuick();return}
   if(e.detail&&performance.now()-lastClick<230)return;
   lastClick=performance.now();
